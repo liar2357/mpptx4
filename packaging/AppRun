@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+root=${APPDIR:-$(dirname "$0")}
+. "$root/environment"
+# Build a private /nix without creating directories on the host.
+set -- --ro-bind "$root/nix" /nix --chdir "$PWD" --setenv PATH "$tools" \
+  --setenv MPPTX4_FONT "$root/credits.ttc" \
+  --setenv LD_LIBRARY_PATH "$libs" --setenv SSL_CERT_FILE "$cert" \
+  --setenv CURL_CA_BUNDLE "$cert" "$root/mpptx4" "$@"
+for entry in /*; do
+  case "$entry" in
+    /nix) ;;
+    /dev) set -- --dev-bind /dev /dev "$@" ;;
+    /proc) set -- --proc /proc "$@" ;;
+    *) if [ -L "$entry" ]; then
+         set -- --symlink "$(readlink "$entry")" "$entry" "$@"
+       elif [ -d "$entry" ]; then
+         set -- --bind "$entry" "$entry" "$@"
+       fi ;;
+  esac
+done
+# Keep the AppImage mount alive while bubblewrap closes inherited descriptors.
+"$root/lib/ld.so" --library-path "$root/lib" "$root/bwrap" "$@"
+exit 0

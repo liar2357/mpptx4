@@ -1,0 +1,12 @@
+[package]
+name = "mpptx4"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+tempfile = "3"
+roxmltree = "0.21"
+zip = { version = "4", default-features = false, features = ["deflate"] }
+voicevox_core = { git = "https://github.com/VOICEVOX/voicevox_core.git", tag = "0.17.1", features = ["load-onnxruntime"] }
+hound = "3.5"
