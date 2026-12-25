@@ -14,6 +14,13 @@ chmod +x mpptx4-x86_64.AppImage
 起動にはユーザー名前空間が必要。FUSE を利用できない場合は
 `APPIMAGE_EXTRACT_AND_RUN=1` を設定して展開実行する。
 
+## GitHub からの入手方法
+
+- **正式版** はリポジトリの Releases で対象バージョンの Assets から `mpptx4-x86_64.AppImage` をダウンロードする。
+- **開発版** は GitHub にログインし、Actions → AppImage で対象の `main` の実行を開く。Artifacts の `mpptx4-x86_64` をダウンロードし、ZIP を展開する。保存期間は 7 日間。
+
+どちらも実行前に上記の `chmod +x` で実行権限を付ける。
+
 ## 台本
 
 発表者ノートに一行一発話で記入する。
@@ -65,3 +72,9 @@ AppImage は同梱する Nix ストアを Bubblewrap でプロセス専用の /n
 音声モデルの利用規約を確認したうえで、対話式の
 `python3 tests/speech.py dist/mpptx4-x86_64.AppImage` を実行すると、
 6 人の読み上げとキャッシュ再利用時の変換を検査できる。
+
+### 自動ビルドと公開
+
+PR の作成・更新時は静的解析とテストを実行する。`main` への push（PR のマージを含む）では検証成功後に AppImage を生成する。1 回の push に複数のコミットが含まれる場合は最後のコミットが対象になる。
+
+`v0.1.0` のような メジャー・マイナー・パッチを指定したバージョンタグを GitHub に push すると、そのタグのソースを検証・ビルドし、AppImage と自動生成したリリースノートを GitHub Releases に公開する。タグを付ける前に配布条件と実音声での動作を確認する。`v0.1.0-rc.1` などのプレリリースタグは対象外。

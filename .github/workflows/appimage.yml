@@ -1,0 +1,72 @@
+name: AppImage
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          enable_kvm: false
+      - name: Check formatting, lint and test
+        run: |
+          nix develop --no-update-lock-file -c bash -euo pipefail -c '
+            cargo fmt --check
+            cargo clippy --locked --all-targets -- -D warnings
+            cargo test --locked
+            cargo build --locked
+            python3 tests/video.py target/debug/mpptx4
+          '
+      - name: Package Linux x86_64 AppImage
+        if: github.event_name == 'push'
+        run: |
+          nix develop --no-update-lock-file -c bash -euo pipefail -c '
+            # Reclaim space before copying the runtime closure.
+            cargo clean --profile dev
+            bash packaging/build.sh
+          '
+          dist/mpptx4-x86_64.AppImage --appimage-version
+      - name: Save AppImage for seven days
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mpptx4-x86_64
+          path: dist/mpptx4-x86_64.AppImage
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    name: Publish versioned AppImage
+    needs: check
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mpptx4-x86_64
+          path: dist
+          digest-mismatch: error
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/mpptx4-x86_64.AppImage \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
